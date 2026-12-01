@@ -101,8 +101,14 @@ __global__ void gather_cells(const std::int8_t* source, const std::uint8_t* cont
     const int remainder = code - base * (1 << shift);
     const int half = 1 << (max(1, shift) - 1);
     const bool increment = shift && (remainder > half || (remainder == half && side));
-    output[std::int64_t(blockIdx.x) * block + threadIdx.x] =
-        static_cast<std::int8_t>(base + int(increment));
+    int result = base + int(increment);
+    // A valid header domain alone does not ensure that its declared range
+    // contains the codes. Never emit a value outside the requested format.
+    if (result < -((1 << (bits - 1)) - 1) || result > (1 << (bits - 1)) - 1) {
+        invalid(invalid_count);
+        result = 0;
+    }
+    output[std::int64_t(blockIdx.x) * block + threadIdx.x] = static_cast<std::int8_t>(result);
 }
 
 void checked(cudaError_t status)
