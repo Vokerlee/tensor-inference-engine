@@ -36,6 +36,7 @@ add_library(
     "${PROJECT_SOURCE_DIR}/src/torch_plane_shift_rounding.cpp"
     "${PROJECT_SOURCE_DIR}/src/torch_ordered_gemm.cpp"
     "${PROJECT_SOURCE_DIR}/src/torch_observation.cpp"
+    "${PROJECT_SOURCE_DIR}/src/torch_dyadic_source.cpp"
 )
 target_include_directories(
     tensor_inference_engine_torch
