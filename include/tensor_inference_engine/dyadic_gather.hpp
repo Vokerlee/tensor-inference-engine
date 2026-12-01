@@ -20,4 +20,13 @@ void gather_dyadic_source(const std::int8_t* source, const std::uint8_t* continu
     std::int64_t rows, std::int64_t columns, int group, int block, int bits,
     cudaStream_t stream = nullptr);
 
+// Read physically packed symmetric INT2..8 integer/POT cells, without an INT8
+// expansion or continuation allocation. Header floor F encodes the exact
+// source scale F-(source_bits-2); its range region must be <source_bits-1.
+// Outputs and index/error conventions match gather_dyadic_source above.
+void gather_dyadic_integer(const std::uint8_t* source, const std::uint8_t* headers,
+    const std::int64_t* indices, std::int8_t* output, std::int32_t* exponents,
+    std::int64_t* invalid_count, std::int64_t source_cells, std::int64_t rows, std::int64_t columns,
+    int group, int block, int bits, int source_bits, cudaStream_t stream = nullptr);
+
 } // namespace tensor_inference_engine
