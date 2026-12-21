@@ -1,0 +1,12 @@
+name: Operator map
+on: pull_request
+permissions:
+    contents: read
+jobs:
+    map:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  persist-credentials: false
+            - run: python3 scripts/check_operator_map.py

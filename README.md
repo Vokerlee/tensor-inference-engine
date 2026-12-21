@@ -1,5 +1,7 @@
 # Tensor Inference Engine
 
+[Operator map](docs/README.md) · [Adding a primitive](docs/README.md#maintaining-the-map)
+
 A modular tensor inference engine for hardware-aware research, numerical
 algorithms, and experimental execution backends.
 
