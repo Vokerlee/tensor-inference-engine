@@ -98,4 +98,79 @@ struct QuartetMinimum {
     }
 };
 
+// Minimize ||x^T U - target||^2 for an upper triangular factor, over
+// the union of a dense box and a wider box with at most two nonzeros.
+struct TriangularQuartet {
+    using Code = QuartetMinimum::Code;
+    using Result = QuartetMinimum::Result;
+    QuartetMinimum::Matrix upper{};
+    QuartetMinimum::Vector target{};
+
+    void check() const
+    {
+        for (int i = 0; i < 4; ++i) {
+            if (!(upper[i][i] > 0) || !std::isfinite(target[i]))
+                throw std::invalid_argument("invalid triangular diagonal or target");
+            for (int j = i; j < 4; ++j)
+                if (!std::isfinite(upper[i][j]))
+                    throw std::invalid_argument("nonfinite triangular coefficient");
+        }
+    }
+
+    struct Search {
+        Result best;
+        unsigned prefixes = 0;
+        unsigned leaves = 0;
+    };
+
+    template<int Dense, int Wide, bool Count = false>
+    Search minimum() const noexcept
+    {
+        static_assert(0 < Dense && Dense <= Wide && Wide <= 127);
+        Code x{};
+        Search search;
+        extend<0, Dense, Wide, Count>(x, 0, false, 0., search);
+        return search;
+    }
+
+private:
+    template<int I, int Dense, int Wide, bool Count>
+    void extend(Code& x, int nonzero, bool outside, double prefix, Search& search) const noexcept
+    {
+        // A wide entry commits the final vector to at most two nonzeros.
+        // Once two slots are occupied, only dense entries or zero remain.
+        const int radius = nonzero < 2 ? Wide : (outside ? 0 : Dense);
+        double value = target[I];
+        for (int j = 0; j < I; ++j)
+            value -= upper[j][I] * x[j];
+        const double diagonal = upper[I][I];
+        const int center = static_cast<int>(std::nearbyint(std::clamp(value / diagonal,
+            -double(radius), double(radius))));
+
+        auto visit = [&](int v) {
+            if constexpr (Count)
+                ++search.prefixes;
+            const double residual = value - v * diagonal;
+            const double cost = prefix + residual * residual;
+            if (cost > search.best.cost)
+                return false;
+            x[I] = v;
+            if constexpr (I == 3) {
+                if constexpr (Count)
+                    ++search.leaves;
+                search.best.consider(x, cost);
+            } else {
+                extend<I + 1, Dense, Wide, Count>(x, nonzero + (v != 0),
+                    outside || std::abs(v) > Dense, cost, search);
+            }
+            return true;
+        };
+        // Outward steps on each side have nondecreasing residual magnitude.
+        // Keep equality so a tied, lexicographically smaller code can win.
+        visit(center);
+        for (int v = center - 1; v >= -radius && visit(v); --v) { }
+        for (int v = center + 1; v <= radius && visit(v); ++v) { }
+    }
+};
+
 } // namespace tensor_inference_engine
