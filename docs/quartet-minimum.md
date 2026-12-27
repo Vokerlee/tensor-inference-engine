@@ -60,3 +60,15 @@ Use ordinary nearest rounding and magnitudes that keep intermediates
 finite. Tests compare against all 3,393 distinct vectors for (3,7) on
 257 integral problems including ties and ill-conditioned factors.
 This search certifies one four-coordinate minimization only.
+
+### Magnitude budget
+
+The optional fourth template argument limits the sum of absolute
+coordinate values. With a spent sum S and budget B, intersect the
+next range with [−(B−S),B−S]. Every such prefix has a feasible
+zero extension. The default B = 4 × Wide leaves the original set
+unchanged. For example, `minimum<8,8,false,8>()` searches the 3,649
+integer points in the closed four-dimensional unit ball of the
+one-norm scaled by eight. Setting Dense to zero removes all vectors
+with more than two nonzero entries. The tests also enumerate these
+two domains independently.

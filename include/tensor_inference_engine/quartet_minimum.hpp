@@ -123,23 +123,26 @@ struct TriangularQuartet {
         unsigned leaves = 0;
     };
 
-    template<int Dense, int Wide, bool Count = false>
+    template<int Dense, int Wide, bool Count = false, int Budget = 4 * Wide>
     Search minimum() const noexcept
     {
-        static_assert(0 < Dense && Dense <= Wide && Wide <= 127);
+        static_assert(0 <= Dense && Dense <= Wide && Wide <= 127 && Budget >= 0);
         Code x{};
         Search search;
-        extend<0, Dense, Wide, Count>(x, 0, false, 0., search);
+        extend<0, Dense, Wide, Count, Budget>(x, 0, false, 0, 0., search);
         return search;
     }
 
 private:
-    template<int I, int Dense, int Wide, bool Count>
-    void extend(Code& x, int nonzero, bool outside, double prefix, Search& search) const noexcept
+    template<int I, int Dense, int Wide, bool Count, int Budget>
+    void extend(Code& x, int nonzero, bool outside, int used, double prefix,
+        Search& search) const noexcept
     {
         // A wide entry commits the final vector to at most two nonzeros.
         // Once two slots are occupied, only dense entries or zero remain.
-        const int radius = nonzero < 2 ? Wide : (outside ? 0 : Dense);
+        const int box = nonzero < 2 ? Wide : (outside ? 0 : Dense);
+        // Every prefix within the magnitude budget can be completed by zeros.
+        const int radius = Budget >= 4 * Wide ? box : std::min(box, Budget - used);
         double value = target[I];
         for (int j = 0; j < I; ++j)
             value -= upper[j][I] * x[j];
@@ -160,8 +163,8 @@ private:
                     ++search.leaves;
                 search.best.consider(x, cost);
             } else {
-                extend<I + 1, Dense, Wide, Count>(x, nonzero + (v != 0),
-                    outside || std::abs(v) > Dense, cost, search);
+                extend<I + 1, Dense, Wide, Count, Budget>(x, nonzero + (v != 0),
+                    outside || std::abs(v) > Dense, used + std::abs(v), cost, search);
             }
             return true;
         };
