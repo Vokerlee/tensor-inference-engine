@@ -1,0 +1,27 @@
+name: Check pairwise box search
+on:
+    pull_request:
+        paths:
+            - "**/*pairwise_boxes*"
+            - cmake/PairwiseBoxes.cmake
+            - .github/workflows/pairwise-boxes.yml
+permissions:
+    contents: read
+jobs:
+    host-and-compile:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 8
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+            - name: Verify the rank and lane functions on the CPU
+              run: |
+                  g++ -std=c++20 -O3 -Wall -Wextra -Werror -Iinclude -x c++ tests/pairwise_boxes.cu -o host
+                  ./host
+                  clang++ -std=c++20 -O1 -fsanitize=address,undefined -fno-sanitize-recover=all -Iinclude -x c++ tests/pairwise_boxes.cu -o sanitized
+                  ./sanitized
+            - name: Compile the device path without running it
+              run: |
+                  python3 scripts/fetch_cuda_toolkit.py
+                  .toolchains/cuda-12.8.1/bin/nvcc -std=c++20 -O3 -arch=sm_89 -Xptxas=-v -Iinclude src/pairwise_boxes.cu tests/pairwise_boxes.cu -o box-cuda
