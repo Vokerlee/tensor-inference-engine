@@ -17,6 +17,7 @@ A CUDA duration alone establishes no timing result for another device.
 | [Row-local feedback](source-feedback.md) | [feedback](../include/tensor_inference_engine/source_feedback.hpp) | [CUDA](../src/source_feedback.cu) | [carry](../tests/test_source_feedback_cuda.py) |
 | [Minimize three pairwise tables](triangle-search.md) | [TriangleSearch](../include/tensor_inference_engine/triangle_search.hpp) | C++20 host header | [enumeration](../tests/triangle_search.cpp) |
 | [Minimum of signed choices](signed-pair.md) | [SignedPair](../include/tensor_inference_engine/signed_pair.hpp) | C++20 host header | [enumeration](../tests/signed_pair.cpp) |
+| [Binary choices by capacity](binary-quadratic-block.md) | [BinaryQuadraticBlock](../include/tensor_inference_engine/binary_quadratic_block.hpp) | C++20 host header | [enumeration](../tests/binary_quadratic_block.cpp) |
 | [Minimum over four integer coordinates](quartet-minimum.md) | [QuartetMinimum](../include/tensor_inference_engine/quartet_minimum.hpp) | C++20 host header | [enumeration](../tests/quartet_minimum.cpp) |
 | [Scaled groups of 64](scaled-dot64.md) | [ScaledDot64](../include/tensor_inference_engine/scaled_dot64.hpp) | C++20 AVX2 and FMA | [reference](../tests/scaled_dot64.cpp) |
 | [Minimize packed pair costs](pairwise-boxes.md) | [rank and lane](../include/tensor_inference_engine/pairwise_boxes.hpp), [launch](../include/tensor_inference_engine/pairwise_boxes_cuda.hpp) | [CUDA](../src/pairwise_boxes.cu) | [host and device](../tests/pairwise_boxes.cu) |
