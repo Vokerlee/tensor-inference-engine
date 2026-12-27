@@ -1,0 +1,22 @@
+name: Check host triangle search
+on:
+    pull_request:
+        paths:
+            - include/tensor_inference_engine/triangle_search.hpp
+            - tests/triangle_search.cpp
+            - .github/workflows/triangle-search.yml
+permissions:
+    contents: read
+jobs:
+    host:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 3
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+            - run: |
+                  g++ -std=c++20 -O3 -Wall -Wextra -Werror -Iinclude tests/triangle_search.cpp -o check
+                  ./check
+                  clang++ -std=c++20 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Iinclude tests/triangle_search.cpp -o sanitized
+                  ./sanitized
