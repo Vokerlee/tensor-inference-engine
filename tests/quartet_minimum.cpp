@@ -49,16 +49,13 @@ static void checkFactor(const Factor& f)
 {
     f.check();
     Op::Result ref;
-    unsigned allowed = 0;
-    for (int a = -7; a <= 7; ++a)
-        for (int b = -7; b <= 7; ++b)
-            for (int c = -7; c <= 7; ++c)
-                for (int d = -7; d <= 7; ++d) {
+    Op::Result ball, sparse;
+    unsigned allowed = 0, inside = 0;
+    for (int a = -8; a <= 8; ++a)
+        for (int b = -8; b <= 8; ++b)
+            for (int c = -8; c <= 8; ++c)
+                for (int d = -8; d <= 8; ++d) {
                     Op::Code v{a, b, c, d};
-                    if (std::count(v.begin(), v.end(), 0) < 2 &&
-                        std::any_of(v.begin(), v.end(), [](int q) { return std::abs(q) > 3; }))
-                        continue;
-                    ++allowed;
                     double loss = 0;
                     for (int i = 0; i < 4; ++i) {
                         double e = f.target[i];
@@ -66,9 +63,24 @@ static void checkFactor(const Factor& f)
                             e -= v[j] * f.upper[j][i];
                         loss += e * e;
                     }
-                    ref.consider(v, loss);
+                    const bool two = std::count(v.begin(), v.end(), 0) >= 2;
+                    if (two)
+                        sparse.consider(v, loss);
+                    if (std::abs(a) + std::abs(b) + std::abs(c) + std::abs(d) <= 8) {
+                        ++inside;
+                        ball.consider(v, loss);
+                    }
+                    const int peak = std::max({std::abs(a), std::abs(b), std::abs(c), std::abs(d)});
+                    if (peak <= 3 || (two && peak <= 7)) {
+                        ++allowed;
+                        ref.consider(v, loss);
+                    }
                 }
-    assert(allowed == 3393);
+    assert(allowed == 3393 && inside == 3649);
+    const auto hull = f.minimum<8, 8, false, 8>();
+    const auto pair = f.minimum<0, 8>();
+    assert(hull.best.code == ball.code && hull.best.cost == ball.cost);
+    assert(pair.best.code == sparse.code && pair.best.cost == sparse.cost);
     const auto stats = f.minimum<3, 7, true>();
     const auto opt = f.minimum<3, 7>();
     assert(ref.cost == stats.best.cost && ref.code == stats.best.code);
