@@ -43,8 +43,71 @@ static void test(const Op& op)
     assert(sparse.code == s.code && sparse.cost == s.cost);
 }
 
+using Factor = tensor_inference_engine::TriangularQuartet;
+
+static void checkFactor(const Factor& f)
+{
+    f.check();
+    Op::Result ref;
+    unsigned allowed = 0;
+    for (int a = -7; a <= 7; ++a)
+        for (int b = -7; b <= 7; ++b)
+            for (int c = -7; c <= 7; ++c)
+                for (int d = -7; d <= 7; ++d) {
+                    Op::Code v{a, b, c, d};
+                    if (std::count(v.begin(), v.end(), 0) < 2 &&
+                        std::any_of(v.begin(), v.end(), [](int q) { return std::abs(q) > 3; }))
+                        continue;
+                    ++allowed;
+                    double loss = 0;
+                    for (int i = 0; i < 4; ++i) {
+                        double e = f.target[i];
+                        for (int j = 0; j <= i; ++j)
+                            e -= v[j] * f.upper[j][i];
+                        loss += e * e;
+                    }
+                    ref.consider(v, loss);
+                }
+    assert(allowed == 3393);
+    const auto stats = f.minimum<3, 7, true>();
+    const auto opt = f.minimum<3, 7>();
+    assert(ref.cost == stats.best.cost && ref.code == stats.best.code);
+    assert(opt.best.code == stats.best.code && opt.best.cost == ref.cost);
+    assert(stats.leaves > 0 && stats.leaves <= allowed && stats.prefixes >= stats.leaves);
+    assert(opt.leaves == 0 && opt.prefixes == 0);
+}
+
+static void testFactors()
+{
+    Factor f;
+    for (int i = 0; i < 4; ++i)
+        f.upper[i][i] = 2;
+    f.target = {1, -1, 7, -7};
+    checkFactor(f);
+    std::mt19937 g(337);
+    std::uniform_int_distribution<int> coeff(-12, 12);
+    for (int t = 0; t < 256; ++t) {
+        for (int i = 0; i < 4; ++i) {
+            f.target[i] = 4 * coeff(g);
+            f.upper[i][i] = 1 + std::abs(coeff(g));
+            for (int j = i + 1; j < 4; ++j)
+                f.upper[i][j] = coeff(g);
+        }
+        checkFactor(f);
+    }
+    for (double bad : {0., -1., std::numeric_limits<double>::infinity()}) {
+        f.upper[0][0] = bad;
+        try {
+            f.check();
+            assert(false);
+        } catch (const std::invalid_argument&) {
+        }
+    }
+}
+
 int main()
 {
+    testFactors();
     Op op{};
     test(op);
     assert(Op::last(2, 1, -3, 3) == -1);

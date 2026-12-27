@@ -37,3 +37,26 @@ indefinite matrices.
 g++ -std=c++20 -O3 -Iinclude tests/quartet_minimum.cpp -o check
 ./check
 ```
+
+## Upper triangular factors
+
+Use `TriangularQuartet::minimum<Dense, Wide>()` if the cost already
+has the form ‖xᵀU − t‖² with U upper triangular and positive diagonal.
+The feasible codes are the union of [−Dense,Dense]⁴ and vectors in
+[−Wide,Wide]⁴ with at most two nonzero entries. The search visits a
+shared prefix only once. After two nonzeros the next coefficient must
+stay in the dense range if the prefix is dense, and must vanish otherwise.
+
+Coordinate i fixes residual i permanently. Its square and all preceding
+squares lower-bound every extension. Start at the nearest allowed integer
+and explore both directions until the partial cost strictly exceeds the
+best full cost. On either side further steps cannot improve this bound.
+Keep ties for lexicographic comparison. Worst-case search can visit the
+whole feasible set. The optional third template parameter counts attempted
+prefixes and fully evaluated leaves that survive the bound.
+
+Check the input first. The upper triangle and target must be finite.
+Use ordinary nearest rounding and magnitudes that keep intermediates
+finite. Tests compare against all 3,393 distinct vectors for (3,7) on
+257 integral problems including ties and ill-conditioned factors.
+This search certifies one four-coordinate minimization only.
