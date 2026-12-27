@@ -1,0 +1,27 @@
+name: Check scaled integer dot products
+on:
+    pull_request:
+        paths:
+            - include/tensor_inference_engine/scaled_dot64.hpp
+            - tests/scaled_dot64.cpp
+            - .github/workflows/scaled-dot64.yml
+permissions:
+    contents: read
+jobs:
+    host:
+        runs-on: ubuntu-24.04
+        timeout-minutes: 3
+        steps:
+            - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+              with:
+                  persist-credentials: false
+            - run: |
+                  set -eu
+                  for target in "-mavx2 -mfma" "-march=native"; do
+                      g++ -std=c++20 -O3 $target -Wall -Wextra -Werror -Iinclude tests/scaled_dot64.cpp -o check
+                      ./check
+                  done
+                  clang++ -std=c++20 -O1 -g -mavx2 -mfma -fsanitize=address,undefined -fno-sanitize-recover=all -Iinclude tests/scaled_dot64.cpp -o sanitized
+                  ./sanitized
+                  g++ -std=c++20 -O3 -march=icelake-server -Iinclude -c tests/scaled_dot64.cpp -o vnni.o
+                  g++ -std=c++20 -O3 -march=alderlake -Iinclude -c tests/scaled_dot64.cpp -o avxvnni.o
